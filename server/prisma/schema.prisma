@@ -1,0 +1,161 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  BOOKED
+  IN_TRIP
+  MAINTENANCE
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  ELECTRIC
+  HYBRID
+  CNG
+}
+
+enum Transmission {
+  MANUAL
+  AUTOMATIC
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+enum NotificationType {
+  BOOKING_CREATED
+  BOOKING_STATUS
+  REVIEW_RECEIVED
+  SYSTEM
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  phone     String?
+  role      UserRole @default(CUSTOMER)
+
+  bookings  Booking[]
+  reviews   Review[]
+  notifications Notification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+}
+
+model Vehicle {
+  id             String        @id @default(uuid())
+  make           String
+  model          String
+  year           Int
+  registrationNo String        @unique
+  fuelType       FuelType
+  transmission   Transmission
+  seats          Int
+  rentPerDay     Decimal       @db.Decimal(10, 2)
+  description    String?
+  imageUrl       String?
+  status         VehicleStatus @default(AVAILABLE)
+
+  location       String?
+  latitude       Float?
+  longitude      Float?
+
+  isActive       Boolean  @default(true)
+
+  bookings       Booking[]
+  reviews        Review[]
+
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([make, model, year])
+  @@index([fuelType, status])
+  @@index([rentPerDay])
+}
+
+model Booking {
+  id          String        @id @default(uuid())
+
+  userId      String
+  vehicleId   String
+
+  startDate   DateTime
+  endDate     DateTime
+
+  totalPrice  Decimal       @db.Decimal(10, 2)
+  status      BookingStatus @default(PENDING)
+
+  pickupLocation  String?
+  dropoffLocation String?
+
+  user        User          @relation(fields: [userId], references: [id])
+  vehicle     Vehicle       @relation(fields: [vehicleId], references: [id])
+  review      Review?
+
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([userId, status])
+  @@index([vehicleId, startDate, endDate])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+
+  userId    String
+  vehicleId String
+  bookingId String   @unique
+
+  rating    Int
+  comment   String?
+
+  user      User     @relation(fields: [userId], references: [id])
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id])
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([vehicleId])
+}
+
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      NotificationType @default(SYSTEM)
+  isRead    Boolean          @default(false)
+  relatedId String?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+}

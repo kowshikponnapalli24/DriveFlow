@@ -1,0 +1,16 @@
+node_modules
+dist
+generated
+.env
+.env.*
+!.env.example
+.git
+.claude/
+**/.claude/
+.windsurf/
+**/.windsurf/
+.cursor/
+**/.cursor/
+.vscode/
+coverage
+*.log

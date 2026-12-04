@@ -1,7 +1,45 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
+build/
+
+# Environment variables and secrets
 .env
-.env.local
+.env.*
+!.env.example
+
+# Logs
 *.log
+
+# IDE
+.vscode/
+.cursor/
+.windsurf/
+.claude/
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Test output
 coverage/
+
+# Database recovery files - IMPORTANT
+recovery/
+
+# Generated Prisma client
+server/generated/
+# AI coding tool configuration
+**/.agents/
+**/.claude/
+**/.windsurf/
+**/.cursor/
+**/skills-lock.json
+
+# Database backups and exports
+recovery/
+
+# Generated Prisma client
+server/generated/

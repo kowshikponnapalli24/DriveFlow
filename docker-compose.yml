@@ -1,0 +1,49 @@
+services:
+  database:
+    image: postgres:16-alpine
+    container_name: driveflow-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: driveflow
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-driveflow_local_password}
+    volumes:
+      - driveflow_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d driveflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build:
+      context: ./server
+    container_name: driveflow-server
+    restart: unless-stopped
+    environment:
+      PORT: 5000
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-driveflow_local_password}@database:5432/driveflow?schema=public
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: 1d
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+    depends_on:
+      database:
+        condition: service_healthy
+    expose:
+      - "5000"
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: /api/v1
+        VITE_SOCKET_URL: ""
+    container_name: driveflow-client
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - server
+
+volumes:
+  driveflow_data:
