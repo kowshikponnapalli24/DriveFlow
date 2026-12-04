@@ -5,10 +5,16 @@ import { verifyToken } from "../utils/jwt.js";
 
 let io: Server | null = null;
 
+const allowedOrigins = (
+  process.env.CLIENT_URL || "http://localhost:5173"
+)
+  .split(",")
+  .map((origin) => origin.trim());
+
 export const initializeSocket = (httpServer: HttpServer) => {
   io = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL || "http://localhost:5173",
+      origin: allowedOrigins,
       methods: ["GET", "POST", "PATCH", "DELETE"],
     },
   });
