@@ -1,4 +1,6 @@
+
 import { prisma } from "../config/prisma.js";
+import { invalidateVehicleListCache } from "./vehicle.service.js";
 
 interface CreateReviewInput {
   bookingId: string;
@@ -14,11 +16,11 @@ export const createReview = async (
     where: {
       id: data.bookingId,
       userId,
-      status: "COMPLETED"
+      status: "COMPLETED",
     },
     include: {
-      review: true
-    }
+      review: true,
+    },
   });
 
   if (!booking) {
@@ -31,23 +33,26 @@ export const createReview = async (
     throw new Error("This booking has already been reviewed");
   }
 
-  return prisma.review.create({
+  const review = await prisma.review.create({
     data: {
       userId,
       vehicleId: booking.vehicleId,
       bookingId: booking.id,
       rating: data.rating,
-      comment: data.comment ?? ""
+      comment: data.comment ?? "",
     },
     include: {
       user: {
         select: {
           id: true,
-          name: true
-        }
-      }
-    }
+          name: true,
+        },
+      },
+    },
   });
+
+  await invalidateVehicleListCache();
+  return review;
 };
 
 export const getVehicleReviews = async (
@@ -62,21 +67,23 @@ export const getVehicleReviews = async (
         user: {
           select: {
             id: true,
-            name: true
-          }
-        }
+            name: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * limit,
-      take: limit
+      take: limit,
     }),
+
     prisma.review.count({
-      where: { vehicleId }
+      where: { vehicleId },
     }),
+
     prisma.review.aggregate({
       where: { vehicleId },
-      _avg: { rating: true }
-    })
+      _avg: { rating: true },
+    }),
   ]);
 
   return {
@@ -89,7 +96,7 @@ export const getVehicleReviews = async (
       total,
       page,
       limit,
-      totalPages: Math.ceil(total / limit)
-    }
+      totalPages: Math.ceil(total / limit),
+    },
   };
 };

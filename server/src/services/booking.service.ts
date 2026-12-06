@@ -1,5 +1,6 @@
 
 import { prisma } from "../config/prisma.js";
+import { invalidateVehicleListCache } from "./vehicle.service.js";
 import type {
   CreateBookingInput,
   BookingQuery,
@@ -9,7 +10,7 @@ export const createBooking = async (
   userId: string,
   data: CreateBookingInput
 ) => {
-  return prisma.$transaction(async (tx) => {
+  const booking = await prisma.$transaction(async (tx) => {
     const vehicle = await tx.vehicle.findFirst({
       where: {
         id: data.vehicleId,
@@ -48,8 +49,7 @@ export const createBooking = async (
         millisecondsPerDay
     );
 
-    const totalPrice =
-      Number(vehicle.rentPerDay) * rentalDays;
+    const totalPrice = Number(vehicle.rentPerDay) * rentalDays;
 
     return tx.booking.create({
       data: {
@@ -67,11 +67,12 @@ export const createBooking = async (
       },
     });
   });
+
+  await invalidateVehicleListCache();
+  return booking;
 };
 
-export const getMyBookings = async (
-  userId: string
-) => {
+export const getMyBookings = async (userId: string) => {
   return prisma.booking.findMany({
     where: {
       userId,
@@ -130,7 +131,7 @@ export const cancelBooking = async (
     throw new Error("BOOKING_CANNOT_BE_CANCELLED");
   }
 
-  return prisma.booking.update({
+  const updatedBooking = await prisma.booking.update({
     where: {
       id: bookingId,
     },
@@ -141,6 +142,9 @@ export const cancelBooking = async (
       vehicle: true,
     },
   });
+
+  await invalidateVehicleListCache();
+  return updatedBooking;
 };
 
 export const getAllBookings = async (
@@ -221,7 +225,7 @@ export const updateBookingStatus = async (
     throw new Error("INVALID_BOOKING_STATUS_TRANSITION");
   }
 
-  return prisma.booking.update({
+  const updatedBooking = await prisma.booking.update({
     where: {
       id: bookingId,
     },
@@ -240,4 +244,7 @@ export const updateBookingStatus = async (
       },
     },
   });
+
+  await invalidateVehicleListCache();
+  return updatedBooking;
 };
