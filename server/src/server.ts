@@ -8,25 +8,23 @@ import {
   closeRedis
 } from "./config/redis.js";
 
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
 const httpServer = createServer(app);
 
 initializeSocket(httpServer);
 
-const startServer = async () => {
-  await connectRedis();
-
-  httpServer.listen(PORT, () => {
-    console.log(`DriveFlow API running on port ${PORT}`);
-  });
-};
-
 const shutdown = async () => {
   console.log("Shutting down DriveFlow...");
 
   httpServer.close(async () => {
-    await closeRedis();
+    try {
+      await closeRedis();
+      console.log("Redis connection closed");
+    } catch (error) {
+      console.error("Redis shutdown error:", error);
+    }
+
     process.exit(0);
   });
 };
@@ -34,4 +32,10 @@ const shutdown = async () => {
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
-void startServer();
+// Start HTTP server before connecting to Redis.
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(`DriveFlow API running on port ${PORT}`);
+
+  // Redis connects independently; it does not block HTTP startup.
+  void connectRedis();
+});
