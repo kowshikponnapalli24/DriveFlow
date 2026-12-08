@@ -818,15 +818,6 @@ B.Tech Computer Science and Engineering
 **GitHub:** https://github.com/kowshikponnapalli24
 
 **LinkedIn:** https://www.linkedin.com/in/kowshik-ponnapalli/
-
----
-
-## License
-
-This project is developed for portfolio and educational purposes.
-
-Add a LICENSE file to the repository if you intend to distribute the project under a specific open-source license.
-
 ---
 
 **DriveFlow — Simplifying Vehicle Rentals Through Technology.**
